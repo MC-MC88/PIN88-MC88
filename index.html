@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f4f4ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="images/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Pin88</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a67cda' stroke='%231a1a1a' stroke-width='2'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='14' font-weight='bold' fill='%231a1a1a' text-anchor='middle'%3EP88%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -133,6 +137,20 @@ body{padding:calc(14px + env(safe-area-inset-top)) 12px 140px}
 .modal{padding:20px}
 .modal h2{font-size:1.2rem}
 }
+[dir=rtl] .search-wrap .i{left:auto;right:18px}
+[dir=rtl] .search-input{padding:16px 52px 16px 18px}
+[dir=rtl] .actions{right:auto;left:8px}
+#selectBtn{background:var(--lime)}
+.bookmark.sel{outline:var(--bw) solid var(--purple);outline-offset:3px;transform:translate(3px,3px)}
+.bookmark.sel::after{content:'✓';position:absolute;top:8px;inset-inline-start:8px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:var(--purple);color:#fff;border:2px solid var(--line);border-radius:var(--sm);font-weight:800}
+body.selecting .actions{display:none}
+.bookmark.drag{opacity:.4}
+.tab.over{background:var(--lime);color:var(--ink)}
+.selbar{display:none;gap:8px}
+body.selecting .selbar{display:flex}
+body.selecting nav.dock:not(.selbar){display:none}
+.selbar .btn{padding:10px 14px;font-size:.85rem}
+.selcount{font-weight:800;padding:0 6px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -151,6 +169,7 @@ body{padding:calc(14px + env(safe-area-inset-top)) 12px 140px}
 <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
 <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
 <symbol id="i-sort" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
 </svg>
 
 <div id="splash">
@@ -178,6 +197,7 @@ body{padding:calc(14px + env(safe-area-inset-top)) 12px 140px}
       <input type="search" class="search-input" id="searchInput" placeholder="Search bookmarks" aria-label="Search bookmarks">
     </div>
     <button class="chip" id="sortBtn" aria-label="Change sort order"><svg class="i"><use href="#i-sort"/></svg><span id="sortLabel"></span></button>
+    <button class="chip" id="selectBtn" aria-label="Select"><svg class="i"><use href="#i-check"/></svg><span>Select</span></button>
   </div>
 
   <div class="folders-nav" id="foldersNav"></div>
@@ -199,6 +219,24 @@ body{padding:calc(14px + env(safe-area-inset-top)) 12px 140px}
   <button class="dock-btn" id="btnTheme" aria-label="Change theme"><svg class="i"><use href="#i-drop"/></svg></button>
   <button class="dock-btn" id="btnExport" aria-label="Export backup"><svg class="i"><use href="#i-out"/></svg></button>
 </nav>
+
+<nav class="dock selbar" id="selBar">
+  <span class="selcount" id="selCount"></span>
+  <button class="btn" id="selMove">MOVE</button>
+  <button class="btn danger" id="selDel">DELETE</button>
+  <button class="btn" id="selDone">CANCEL</button>
+</nav>
+
+<div class="modal-backdrop" id="moveModal">
+  <div class="modal">
+    <h2>MOVE TO</h2>
+    <div class="field"><select id="moveFolder" aria-label="Folder"></select></div>
+    <div class="modal-actions">
+      <button class="btn" id="moveCancel">CANCEL</button>
+      <button class="btn primary" id="moveOk">MOVE</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="bookmarkModal">
   <div class="modal">
@@ -249,6 +287,7 @@ body{padding:calc(14px + env(safe-area-inset-top)) 12px 140px}
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
     <h2>SETTINGS</h2>
+    <div class="field"><label for="langSel">Language</label><select id="langSel"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></div>
     <div class="field"><label>Folders</label><div id="folderList"></div></div>
     <div class="field"><label>Danger zone</label><button class="btn danger" id="clearAllBtn" style="width:100%">DELETE ALL DATA</button></div>
     <div class="modal-actions"><button class="btn" id="settingsClose">CLOSE</button></div>
@@ -295,12 +334,12 @@ const favicon = u => { try { return `https://www.google.com/s2/favicons?domain=$
 const tint = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return TINTS[h % TINTS.length]; };
 const fmtBytes = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
 
-function toast(msg, undo) {
+function toast(msg, undo, label = 'UNDO') {
   const el = $('toast');
-  el.textContent = msg;
+  el.textContent = tr(msg);
   if (undo) {
     const b = document.createElement('button');
-    b.textContent = 'UNDO';
+    b.textContent = tr(label);
     b.onclick = () => { undo(); el.classList.remove('show'); };
     el.append(b);
   }
@@ -309,19 +348,49 @@ function toast(msg, undo) {
   el._t = setTimeout(() => el.classList.remove('show'), undo ? 5000 : 2200);
 }
 
-function load() {
-  try {
-    const d = JSON.parse(store.get(STORAGE_KEY) || '{}');
-    state.bookmarks = Array.isArray(d.bookmarks) ? d.bookmarks : [];
-    state.folders = Array.isArray(d.folders) ? d.folders : [];
-  } catch {}
+let dbp = null;
+const idbOpen = () => dbp ||= new Promise((res, rej) => {
+  const r = indexedDB.open('pin88', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+const idbGet = async k => {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const q = db.transaction('kv').objectStore('kv').get(k);
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+};
+const idbSet = async (k, v) => {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(v, k);
+    tx.oncomplete = res;
+    tx.onerror = () => rej(tx.error);
+  });
+};
+
+async function load() {
+  let d = null;
+  try { d = await idbGet(STORAGE_KEY); } catch {}
+  if (!d) {
+    try { d = JSON.parse(store.get(STORAGE_KEY) || 'null'); } catch {}
+    if (d) idbSet(STORAGE_KEY, d).catch(() => {});
+  }
+  d = d || {};
+  state.bookmarks = Array.isArray(d.bookmarks) ? d.bookmarks : [];
+  state.folders = Array.isArray(d.folders) ? d.folders : [];
+  state.lastBackup = +d.lastBackup || 0;
   if (!state.folders.length) state.folders.push({ id: uid(), name: 'General' });
   const s = store.get(SORT_KEY);
   if (SORTS.some(x => x[0] === s)) state.sort = s;
 }
 
 function save() {
-  if (!store.set(STORAGE_KEY, JSON.stringify({ bookmarks: state.bookmarks, folders: state.folders }))) toast('Storage full');
+  idbSet(STORAGE_KEY, { bookmarks: state.bookmarks, folders: state.folders, lastBackup: state.lastBackup || 0 }).catch(() => toast('Storage full'));
 }
 
 function applyTheme(t) {
@@ -376,23 +445,23 @@ function visible() {
 function render() { renderFolders(); renderBookmarks(); }
 
 function renderFolders() {
-  let html = `<button class="tab ${state.currentFolder === 'all' ? 'active' : ''}" data-folder="all">All <span class="count">${state.bookmarks.length}</span></button>`;
+  let html = `<button class="tab ${state.currentFolder === 'all' ? 'active' : ''}" data-folder="all">${tr('All')} <span class="count">${state.bookmarks.length}</span></button>`;
   for (const f of state.folders) {
     const n = state.bookmarks.filter(b => b.folderId === f.id).length;
     html += `<button class="tab ${state.currentFolder === f.id ? 'active' : ''}" data-folder="${f.id}">${esc(f.name)} <span class="count">${n}</span></button>`;
   }
-  $('foldersNav').innerHTML = html + `<button class="tab add" id="btnAddFolder">+ Folder</button>`;
+  $('foldersNav').innerHTML = html + `<button class="tab add" id="btnAddFolder">${tr('+ Folder')}</button>`;
 }
 
 function renderBookmarks() {
   const grid = $('bookmarksGrid');
   const list = visible();
   const searching = !!$('searchInput').value.trim();
-  $('sortLabel').textContent = SORTS.find(s => s[0] === state.sort)[1];
+  $('sortLabel').textContent = tr(SORTS.find(s => s[0] === state.sort)[1]);
   if (!list.length) {
     grid.innerHTML = '';
-    $('emptyTitle').textContent = searching ? 'NOTHING FOUND' : 'NO BOOKMARKS';
-    $('emptyText').textContent = searching ? 'Try a different search' : 'Press the + button to add your first one';
+    $('emptyTitle').textContent = tr(searching ? 'NOTHING FOUND' : 'NO BOOKMARKS');
+    $('emptyText').textContent = tr(searching ? 'Try a different search' : 'Press the + button to add your first one');
     $('emptyState').classList.add('show');
     return;
   }
@@ -402,7 +471,7 @@ function renderBookmarks() {
     const letter = esc((h[0] || '?').toUpperCase());
     const src = b.image || favicon(b.url);
     const inner = src ? `<img src="${esc(src)}" alt="" data-l="${letter}" onerror="this.parentNode.textContent=this.dataset.l">` : letter;
-    return `<div class="bookmark" data-id="${b.id}">
+    return `<div class="bookmark${sel.has(b.id) ? ' sel' : ''}" data-id="${b.id}">
       <a class="open" href="${esc(b.url)}" target="_blank" rel="noopener">
         <div class="icon" style="background:var(--${tint(h)})">${inner}</div>
         <div class="title">${esc(b.title)}</div>
@@ -438,10 +507,10 @@ function fillFolderSelect(selected) {
 function openBookmarkModal() {
   editingBookmarkId = null;
   pendingImage = null;
-  $('bookmarkModalTitle').textContent = 'ADD BOOKMARK';
+  $('bookmarkModalTitle').textContent = tr('ADD BOOKMARK');
   $('bmUrl').value = '';
   $('bmTitle').value = '';
-  $('bmTitle').placeholder = 'Auto-filled from URL';
+  $('bmTitle').placeholder = tr('Auto-filled from URL');
   $('bmImageInput').value = '';
   renderPreview(null);
   fillFolderSelect();
@@ -454,7 +523,7 @@ function editBookmark(id) {
   if (!b) return;
   editingBookmarkId = id;
   pendingImage = b.image || null;
-  $('bookmarkModalTitle').textContent = 'EDIT BOOKMARK';
+  $('bookmarkModalTitle').textContent = tr('EDIT BOOKMARK');
   $('bmUrl').value = b.url;
   $('bmTitle').value = b.title;
   renderPreview(pendingImage);
@@ -502,8 +571,8 @@ function togglePin(id) {
 function openFolderModal(id) {
   editingFolderId = id || null;
   const f = state.folders.find(x => x.id === id);
-  $('folderTitle').textContent = f ? 'RENAME FOLDER' : 'NEW FOLDER';
-  $('folderSave').textContent = f ? 'SAVE' : 'CREATE';
+  $('folderTitle').textContent = tr(f ? 'RENAME FOLDER' : 'NEW FOLDER');
+  $('folderSave').textContent = tr(f ? 'SAVE' : 'CREATE');
   $('folderName').value = f ? f.name : '';
   openModal('folderModal');
   setTimeout(() => $('folderName').focus(), 100);
@@ -530,7 +599,7 @@ function deleteFolder(id) {
   if (!f) return;
   if (!rest.length) { toast('Keep at least one folder'); return; }
   const n = state.bookmarks.filter(b => b.folderId === id).length;
-  const msg = n ? `Delete "${f.name}"? Its ${n} bookmark(s) move to "${rest[0].name}".` : `Delete "${f.name}"?`;
+  const msg = n ? trf('Delete "{0}"? Its {1} bookmark(s) move to "{2}".', f.name, n, rest[0].name) : trf('Delete "{0}"?', f.name);
   if (!confirm(msg)) return;
   state.bookmarks.forEach(b => { if (b.folderId === id) b.folderId = rest[0].id; });
   state.folders = rest;
@@ -575,12 +644,12 @@ function openShareModal() {
   if (!f) { toast('Open a folder first'); return; }
   shareTargetId = f.id;
   const p = sharePayload(f);
-  $('shareTitle').textContent = 'SHARE: ' + f.name.toUpperCase();
+  $('shareTitle').textContent = tr('SHARE') + ': ' + f.name.toUpperCase();
   $('shareInfo').innerHTML = `
-    <div class="row"><span>Folder</span><strong>${esc(f.name)}</strong></div>
-    <div class="row"><span>Bookmarks</span><strong>${p.bookmarks.length}</strong></div>
-    <div class="row"><span>File size</span><strong>~${fmtBytes(new Blob([JSON.stringify(p)]).size)}</strong></div>
-    <div class="share-hint">Send this file to anyone. They open Pin88, tap Import, pick the file, and the folder appears.</div>`;
+    <div class="row"><span>${tr('Folder')}</span><strong>${esc(f.name)}</strong></div>
+    <div class="row"><span>${tr('Bookmarks')}</span><strong>${p.bookmarks.length}</strong></div>
+    <div class="row"><span>${tr('File size')}</span><strong>~${fmtBytes(new Blob([JSON.stringify(p)]).size)}</strong></div>
+    <div class="share-hint">${tr('Send this file. They tap Import in Pin88 and pick it.')}</div>`;
   openModal('shareModal');
 }
 
@@ -595,11 +664,11 @@ async function exportAll() {
     app: 'Pin88', version: 1, type: 'backup', exportedAt: new Date().toISOString(),
     bookmarks: state.bookmarks, folders: state.folders
   });
-  if (ok) toast('Backup exported');
+  if (ok) { state.lastBackup = Date.now(); save(); toast('Backup exported'); }
 }
 
 function mergeData(folders, items, label) {
-  if (!confirm(`Import ${items.length} bookmark(s) ${label}?`)) return;
+  if (!confirm(trf('Import {0} bookmark(s)?', items.length))) return;
   const map = {};
   for (const f of folders) {
     let t = state.folders.find(x => x.name === f.name);
@@ -620,19 +689,20 @@ function mergeData(folders, items, label) {
     added++;
   }
   save(); render();
-  toast(`Imported ${added}${skipped ? ` (${skipped} skipped)` : ''}`);
+  toast(trf('Imported {0}', added) + (skipped ? trf(' ({0} skipped)', skipped) : ''));
 }
 
 function importData() {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.json,application/json';
+  input.accept = '.json,.html,.htm,application/json,text/html';
   input.onchange = e => {
     const file = e.target.files[0];
     if (!file) return;
     const r = new FileReader();
     r.onload = () => {
       try {
+        if (r.result.trimStart()[0] === '<') { importHtml(r.result); return; }
         const d = JSON.parse(r.result);
         if (d.app === 'Pin88' && d.type === 'folder' && Array.isArray(d.bookmarks)) {
           const id = 'shared';
@@ -684,6 +754,12 @@ $('bookmarksGrid').addEventListener('click', e => {
   const card = e.target.closest('.bookmark');
   if (!card) return;
   const id = card.dataset.id;
+  if (document.body.classList.contains('selecting')) {
+    e.preventDefault();
+    sel.has(id) ? sel.delete(id) : sel.add(id);
+    updateSel();
+    return;
+  }
   const btn = e.target.closest('[data-action]');
   if (btn) {
     ({ pin: togglePin, edit: editBookmark, delete: deleteBookmark })[btn.dataset.action](id);
@@ -733,7 +809,7 @@ $('searchInput').addEventListener('input', renderBookmarks);
 
 $('bmUrl').addEventListener('input', () => {
   const u = safeUrl($('bmUrl').value.trim());
-  $('bmTitle').placeholder = u ? host(u) : 'Auto-filled from URL';
+  $('bmTitle').placeholder = u ? host(u) : tr('Auto-filled from URL');
 });
 
 $('bmImageInput').addEventListener('change', async e => {
@@ -764,11 +840,188 @@ document.addEventListener('keydown', e => {
   }
 });
 
-loadTheme();
-load();
-render();
-initSplash();
-navigator.storage?.persist?.();
+const LANG_KEY = 'pin88_lang_v1';
+const L = {
+  ar: {
+    'LOADING': 'جارٍ التحميل', 'TAP TO SKIP': 'المس للتخطي', 'Search bookmarks': 'ابحث في الإشارات',
+    'ADD BOOKMARK': 'إضافة إشارة', 'EDIT BOOKMARK': 'تعديل الإشارة', 'URL': 'الرابط', 'Title': 'العنوان',
+    'Auto-filled from URL': 'يُملأ تلقائياً من الرابط', 'Folder': 'المجلد', 'Icon': 'الأيقونة',
+    'UPLOAD': 'رفع', 'REMOVE': 'إزالة', 'CANCEL': 'إلغاء', 'SAVE': 'حفظ', 'NEW FOLDER': 'مجلد جديد',
+    'RENAME FOLDER': 'إعادة تسمية', 'Folder name': 'اسم المجلد', 'e.g. Work': 'مثال: العمل', 'CREATE': 'إنشاء',
+    'SHARE': 'مشاركة', 'CLOSE': 'إغلاق', 'SEND': 'إرسال', 'SETTINGS': 'الإعدادات', 'Folders': 'المجلدات',
+    'Danger zone': 'منطقة الخطر', 'DELETE ALL DATA': 'حذف كل البيانات', 'Language': 'اللغة',
+    'NO BOOKMARKS': 'لا توجد إشارات', 'Press the + button to add your first one': 'اضغط + لإضافة أول إشارة',
+    'NOTHING FOUND': 'لا نتائج', 'Try a different search': 'جرّب بحثاً آخر', 'Newest': 'الأحدث', 'A–Z': 'أ–ي',
+    'Most used': 'الأكثر استخداماً', 'All': 'الكل', '+ Folder': '+ مجلد', 'Bookmarks': 'الإشارات', 'File size': 'الحجم',
+    'Send this file. They tap Import in Pin88 and pick it.': 'أرسل هذا الملف. يضغط الطرف الآخر على استيراد في Pin88 ويختاره.',
+    'URL required': 'الرابط مطلوب', 'Enter a valid web address': 'أدخل رابطاً صحيحاً', 'Already in this folder': 'موجود في هذا المجلد',
+    'Updated': 'تم التحديث', 'Added': 'تمت الإضافة', 'Deleted': 'تم الحذف', 'UNDO': 'تراجع', 'Name required': 'الاسم مطلوب',
+    'Folder already exists': 'المجلد موجود', 'Renamed': 'تمت التسمية', 'Folder created': 'تم إنشاء المجلد',
+    'Keep at least one folder': 'احتفظ بمجلد واحد على الأقل', 'Folder deleted': 'تم حذف المجلد', 'Open a folder first': 'افتح مجلداً أولاً',
+    'Folder ready': 'المجلد جاهز', 'Backup exported': 'تم تصدير النسخة', 'Invalid file': 'ملف غير صالح',
+    'Image failed to load': 'تعذّر تحميل الصورة', 'All deleted': 'تم حذف الكل', 'Storage full': 'التخزين ممتلئ',
+    'Delete ALL data?': 'حذف كل البيانات؟', 'Really sure? This cannot be undone.': 'هل أنت متأكد؟ لا يمكن التراجع.',
+    'Delete "{0}"? Its {1} bookmark(s) move to "{2}".': 'حذف «{0}»؟ ستنتقل إشاراتها ({1}) إلى «{2}».', 'Delete "{0}"?': 'حذف «{0}»؟',
+    'Import {0} bookmark(s)?': 'استيراد {0} إشارة؟', 'Imported {0}': 'تم استيراد {0}', ' ({0} skipped)': ' (تم تخطي {0})',
+    'Select': 'تحديد', 'MOVE': 'نقل', 'MOVE TO': 'نقل إلى', 'DELETE': 'حذف', '{0} selected': 'محدد: {0}', '{0} deleted': 'تم حذف {0}',
+    'Moved': 'تم النقل', 'No backup for {0} days': 'لا نسخة احتياطية منذ {0} يوماً', 'BACKUP': 'نسخ', 'Imported': 'مستوردة'
+  },
+  fr: {
+    'LOADING': 'CHARGEMENT', 'TAP TO SKIP': 'APPUYER POUR PASSER', 'Search bookmarks': 'Rechercher',
+    'ADD BOOKMARK': 'AJOUTER UN SIGNET', 'EDIT BOOKMARK': 'MODIFIER LE SIGNET', 'Title': 'Titre',
+    'Auto-filled from URL': 'Rempli depuis l’URL', 'Folder': 'Dossier', 'Icon': 'Icône',
+    'UPLOAD': 'CHOISIR', 'REMOVE': 'RETIRER', 'CANCEL': 'ANNULER', 'SAVE': 'ENREGISTRER', 'NEW FOLDER': 'NOUVEAU DOSSIER',
+    'RENAME FOLDER': 'RENOMMER', 'Folder name': 'Nom du dossier', 'e.g. Work': 'ex. Travail', 'CREATE': 'CRÉER',
+    'SHARE': 'PARTAGER', 'CLOSE': 'FERMER', 'SEND': 'ENVOYER', 'SETTINGS': 'RÉGLAGES', 'Folders': 'Dossiers',
+    'Danger zone': 'Zone sensible', 'DELETE ALL DATA': 'TOUT SUPPRIMER', 'Language': 'Langue',
+    'NO BOOKMARKS': 'AUCUN SIGNET', 'Press the + button to add your first one': 'Touchez + pour ajouter le premier',
+    'NOTHING FOUND': 'AUCUN RÉSULTAT', 'Try a different search': 'Essayez une autre recherche', 'Newest': 'Récents',
+    'Most used': 'Plus utilisés', 'All': 'Tout', '+ Folder': '+ Dossier', 'Bookmarks': 'Signets', 'File size': 'Taille',
+    'Send this file. They tap Import in Pin88 and pick it.': 'Envoyez ce fichier. L’autre personne touche Importer dans Pin88 et le choisit.',
+    'URL required': 'URL requise', 'Enter a valid web address': 'Adresse web invalide', 'Already in this folder': 'Déjà dans ce dossier',
+    'Updated': 'Modifié', 'Added': 'Ajouté', 'Deleted': 'Supprimé', 'UNDO': 'ANNULER', 'Name required': 'Nom requis',
+    'Folder already exists': 'Dossier existant', 'Renamed': 'Renommé', 'Folder created': 'Dossier créé',
+    'Keep at least one folder': 'Gardez au moins un dossier', 'Folder deleted': 'Dossier supprimé', 'Open a folder first': 'Ouvrez d’abord un dossier',
+    'Folder ready': 'Dossier prêt', 'Backup exported': 'Sauvegarde exportée', 'Invalid file': 'Fichier invalide',
+    'Image failed to load': 'Image illisible', 'All deleted': 'Tout supprimé', 'Storage full': 'Stockage plein',
+    'Delete ALL data?': 'Tout supprimer ?', 'Really sure? This cannot be undone.': 'Vraiment sûr ? Irréversible.',
+    'Delete "{0}"? Its {1} bookmark(s) move to "{2}".': 'Supprimer « {0} » ? Ses {1} signet(s) vont dans « {2} ».', 'Delete "{0}"?': 'Supprimer « {0} » ?',
+    'Import {0} bookmark(s)?': 'Importer {0} signet(s) ?', 'Imported {0}': '{0} importé(s)', ' ({0} skipped)': ' ({0} ignorés)',
+    'Select': 'Choisir', 'MOVE': 'DÉPLACER', 'MOVE TO': 'DÉPLACER VERS', 'DELETE': 'SUPPRIMER', '{0} selected': '{0} sélectionné(s)', '{0} deleted': '{0} supprimé(s)',
+    'Moved': 'Déplacé', 'No backup for {0} days': 'Aucune sauvegarde depuis {0} jours', 'BACKUP': 'EXPORTER', 'Imported': 'Importés'
+  }
+};
+let lang = 'en';
+const tr = s => (L[lang] && L[lang][s]) || s;
+const trf = (k, ...a) => tr(k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const nativeConfirm = window.confirm.bind(window);
+window.confirm = m => nativeConfirm(tr(m));
+
+const SKIP = 'script,#foldersNav,#bookmarksGrid,#folderList,#toast,#bmFolder,#moveFolder,#bookmarkModalTitle,#folderTitle,#folderSave,#shareTitle,#shareInfo,#emptyTitle,#emptyText,#sortLabel,#selCount';
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    const s = n.nodeValue.trim();
+    if (!s || n.parentElement.closest(SKIP)) continue;
+    n._o ??= s;
+    n.nodeValue = tr(n._o);
+  }
+  document.querySelectorAll('[placeholder]').forEach(el => { el._p ??= el.placeholder; el.placeholder = tr(el._p); });
+  $('langSel').value = lang;
+  render();
+}
+
+const sel = new Set();
+let dragId = null;
+
+function updateSel() {
+  $('selCount').textContent = trf('{0} selected', sel.size);
+  document.querySelectorAll('.bookmark').forEach(c => c.classList.toggle('sel', sel.has(c.dataset.id)));
+}
+
+function setSelecting(on) {
+  document.body.classList.toggle('selecting', on);
+  sel.clear();
+  updateSel();
+}
+
+function moveTo(ids, folderId) {
+  state.bookmarks.forEach(b => { if (ids.includes(b.id)) b.folderId = folderId; });
+  save(); setSelecting(false); render(); toast('Moved');
+}
+
+function importHtml(src) {
+  const doc = new DOMParser().parseFromString(src, 'text/html');
+  const names = [], items = [];
+  doc.querySelectorAll('a[href]').forEach(a => {
+    const dl = a.closest('dl');
+    const h = dl && (dl.previousElementSibling?.tagName === 'H3' ? dl.previousElementSibling : dl.parentElement?.querySelector(':scope > h3'));
+    const name = (h && h.textContent.trim()) || tr('Imported');
+    if (!names.includes(name)) names.push(name);
+    items.push({ url: a.getAttribute('href'), title: a.textContent.trim(), folderId: name, createdAt: (+a.getAttribute('add_date') || 0) * 1000 });
+  });
+  if (!items.length) { toast('Invalid file'); return; }
+  mergeData(names.map(n => ({ id: n, name: n })), items);
+}
+
+function remind() {
+  if (!state.bookmarks.length || Date.now() - (+store.get('pin88_snooze') || 0) < 6048e5) return;
+  const base = state.lastBackup || Math.min(...state.bookmarks.map(b => b.createdAt || Date.now()));
+  const days = Math.floor((Date.now() - base) / 864e5);
+  if (days < 30) return;
+  store.set('pin88_snooze', Date.now());
+  toast(trf('No backup for {0} days', days), exportAll, 'BACKUP');
+}
+
+$('selectBtn').addEventListener('click', () => setSelecting(!document.body.classList.contains('selecting')));
+$('selDone').addEventListener('click', () => setSelecting(false));
+
+$('selDel').addEventListener('click', () => {
+  if (!sel.size) return;
+  const gone = state.bookmarks.filter(b => sel.has(b.id));
+  state.bookmarks = state.bookmarks.filter(b => !sel.has(b.id));
+  setSelecting(false); save(); render();
+  toast(trf('{0} deleted', gone.length), () => { state.bookmarks.push(...gone); save(); render(); });
+});
+
+$('selMove').addEventListener('click', () => {
+  if (!sel.size) return;
+  $('moveFolder').innerHTML = state.folders.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
+  openModal('moveModal');
+});
+
+$('moveCancel').addEventListener('click', closeModals);
+$('moveOk').addEventListener('click', () => { moveTo([...sel], $('moveFolder').value); closeModals(); });
+
+$('bookmarksGrid').addEventListener('dragstart', e => {
+  const c = e.target.closest('.bookmark');
+  if (!c) return;
+  dragId = c.dataset.id;
+  e.dataTransfer.setData('text/plain', dragId);
+  e.dataTransfer.effectAllowed = 'move';
+  c.classList.add('drag');
+});
+
+$('bookmarksGrid').addEventListener('dragend', () => {
+  document.querySelectorAll('.drag,.over').forEach(x => x.classList.remove('drag', 'over'));
+});
+
+$('foldersNav').addEventListener('dragover', e => {
+  const tab = e.target.closest('.tab[data-folder]');
+  if (!tab || tab.dataset.folder === 'all') return;
+  e.preventDefault();
+  document.querySelectorAll('.tab.over').forEach(x => x.classList.remove('over'));
+  tab.classList.add('over');
+});
+
+$('foldersNav').addEventListener('drop', e => {
+  const tab = e.target.closest('.tab[data-folder]');
+  if (!tab || tab.dataset.folder === 'all' || !dragId) return;
+  e.preventDefault();
+  moveTo(sel.size && sel.has(dragId) ? [...sel] : [dragId], tab.dataset.folder);
+  dragId = null;
+});
+
+$('langSel').addEventListener('change', e => {
+  lang = e.target.value;
+  store.set(LANG_KEY, lang);
+  applyLang();
+});
+
+(async () => {
+  const saved = store.get(LANG_KEY) || (navigator.language || 'en').slice(0, 2);
+  lang = ['en', 'fr', 'ar'].includes(saved) ? saved : 'en';
+  loadTheme();
+  await load();
+  applyLang();
+  initSplash();
+  navigator.storage?.persist?.();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  setTimeout(remind, 2500);
+})();
 </script>
 </body>
 </html>
