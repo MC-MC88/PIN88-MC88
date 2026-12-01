@@ -8,6 +8,7 @@
 
 <br>
 
+[![Live demo](https://img.shields.io/badge/Live_demo-open_the_app-d6f32f?style=for-the-badge&logo=githubpages&logoColor=1a1a1a)](https://mc-mc88.github.io/PIN88-MC88/)
 [![HTML5](https://img.shields.io/badge/HTML5-ff8b8b?style=for-the-badge&logo=html5&logoColor=1a1a1a)](#)
 [![CSS3](https://img.shields.io/badge/CSS3-7bc4ff?style=for-the-badge&logo=css3&logoColor=1a1a1a)](#)
 [![JavaScript](https://img.shields.io/badge/JavaScript-fbd24c?style=for-the-badge&logo=javascript&logoColor=1a1a1a)](#)
@@ -108,6 +109,12 @@ Open the folder's tab, tap Share, then Send. The other person taps Import in Pin
 <br>
 Yes. After your first visit to the hosted or installed app, everything works without a connection. Site favicons and fonts are cached once seen, and letter tiles fill in for any icon not yet loaded.
 </details>
+
+<img src="images/divider.svg" alt="" width="100%">
+
+## 🤝 Contributing
+
+Ideas, fixes and translations are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and see what changed in the [CHANGELOG](CHANGELOG.md).
 
 <img src="images/divider.svg" alt="" width="100%">
 
