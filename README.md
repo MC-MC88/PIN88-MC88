@@ -15,7 +15,7 @@
 [![PWA](https://img.shields.io/badge/PWA-installable-7bc4ff?style=for-the-badge&logo=pwa&logoColor=1a1a1a)](#-quick-start)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_FR_%7C_AR-ff8b8b?style=for-the-badge)](#-features)
 [![Local only](https://img.shields.io/badge/Data-100%25_local-a67cda?style=for-the-badge&logoColor=white)](#-faq)
-[![License](https://img.shields.io/badge/License-MIT-1a1a1a?style=for-the-badge)](#-license)
+[![License](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-1a1a1a?style=for-the-badge)](license)
 
 </div>
 
@@ -25,9 +25,9 @@
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="images/placeholder.svg" alt="Light theme" width="100%"><br><sub><b>Light</b></sub></td>
-<td align="center" width="33%"><img src="images/placeholder.svg" alt="Blue theme" width="100%"><br><sub><b>Blue</b></sub></td>
-<td align="center" width="33%"><img src="images/placeholder.svg" alt="Dark theme" width="100%"><br><sub><b>Dark</b></sub></td>
+<td align="center" width="33%"><img src="images/screenshot-light.png" alt="Light theme" width="100%"><br><sub><b>Light</b></sub></td>
+<td align="center" width="33%"><img src="images/screenshot-blue.png" alt="Blue theme" width="100%"><br><sub><b>Blue</b></sub></td>
+<td align="center" width="33%"><img src="images/screenshot-dark.png" alt="Dark theme" width="100%"><br><sub><b>Dark</b></sub></td>
 </tr>
 </table>
 
@@ -125,6 +125,6 @@ Yes. After your first visit to the hosted or installed app, everything works wit
 
 ## 📄 License
 
-<sub>MIT License · © 2026 Mohamed Cheikh, MC88</sub>
+<sub>CC BY-NC-SA 4.0 · © 2026 Mohamed Cheikh, MC88 · <a href="license">License</a></sub>
 
 </div>
