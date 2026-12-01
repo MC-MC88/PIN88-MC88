@@ -12,6 +12,8 @@
 [![CSS3](https://img.shields.io/badge/CSS3-7bc4ff?style=for-the-badge&logo=css3&logoColor=1a1a1a)](#)
 [![JavaScript](https://img.shields.io/badge/JavaScript-fbd24c?style=for-the-badge&logo=javascript&logoColor=1a1a1a)](#)
 [![Dependencies](https://img.shields.io/badge/Dependencies-0-d6f32f?style=for-the-badge)](#)
+[![PWA](https://img.shields.io/badge/PWA-installable-7bc4ff?style=for-the-badge&logo=pwa&logoColor=1a1a1a)](#-quick-start)
+[![Languages](https://img.shields.io/badge/Languages-EN_%7C_FR_%7C_AR-ff8b8b?style=for-the-badge)](#-features)
 [![Local only](https://img.shields.io/badge/Data-100%25_local-a67cda?style=for-the-badge&logoColor=white)](#-faq)
 [![License](https://img.shields.io/badge/License-MIT-1a1a1a?style=for-the-badge)](#-license)
 
@@ -38,25 +40,39 @@
 | 🗂️ **Folders** | Create, rename and delete them. Deleting a folder moves its bookmarks to another one, nothing is lost. |
 | 📌 **Pin and sort** | Pin favorites to the top. Sort by newest, A to Z or most used. |
 | 🔎 **Search** | Filters by title or address as you type. |
-| ↩️ **Undo** | Every delete shows a 5-second Undo button. |
+| ✅ **Select and move** | Select several bookmarks to move or delete them together. On desktop, drag a bookmark onto a folder tab. |
+| ↩️ **Undo** | Every delete shows a 6-second Undo button. |
 | 🖼️ **Icons** | Site favicon, your own upload, or a colored letter tile when neither is available. |
+| 📥 **Browser import** | Import the bookmarks file exported from Chrome, Edge, Firefox or Safari. Your browser folders are kept. |
 | 📤 **Share and backup** | Send one folder through your phone's share sheet, or export everything as JSON. Duplicates are skipped on import. |
+| 💾 **Safe storage** | Data lives in IndexedDB, far beyond the 5 MB localStorage limit. A reminder appears when your last backup is 30 days old. |
+| 📱 **Installable** | Add it to your home screen and use it offline like a native app. |
+| 🌍 **Three languages** | English, French and Arabic, with full right-to-left layout. Follows your device language. |
 | 🎨 **Three themes** | Light, blue and dark. Follows your system on first launch, then remembers your choice. |
 
 <img src="images/divider.svg" alt="" width="100%">
 
 ## 🚀 Quick start
 
-1. **Open `index.html`** in any modern browser, or host it anywhere static.
-2. **Tap `+`**, paste a URL, pick a folder, save. The title fills in from the domain.
-3. **Export now and then** with the download button, so you always have a copy.
+1. **Try it locally.** Open `index.html` in any modern browser.
+2. **Install it as an app.** Host the folder over HTTPS (GitHub Pages works), open the link on your phone, then choose *Add to Home screen* or *Install*. The service worker needs HTTPS or `localhost`.
+3. **Tap `+`**, paste a URL, pick a folder, save. The title fills in from the domain.
+4. **Export now and then** with the download button, so you always have a copy.
 
 **Shortcuts:** `/` focuses search · `Esc` closes any window · `Enter` saves.
 
 ```
 Pin88/
 ├── index.html
+├── manifest.json
+├── sw.js
 └── images/
+    ├── icon-192.png
+    ├── icon-512.png
+    ├── icon-maskable-512.png
+    ├── banner.svg
+    ├── divider.svg
+    └── placeholder.svg
 ```
 
 <img src="images/divider.svg" alt="" width="100%">
@@ -66,13 +82,19 @@ Pin88/
 <details>
 <summary><b>Where are my bookmarks stored?</b></summary>
 <br>
-In your browser's localStorage under <code>pin88_data_v1</code>. Sort and theme choices use <code>pin88_sort_v1</code> and <code>pin88_theme_v1</code>. Nothing is sent to a server.
+In your browser's IndexedDB, in a database named <code>pin88</code>. Data saved by older versions in localStorage (<code>pin88_data_v1</code>) is moved over automatically on first launch. Theme, sort and language choices stay in localStorage. Nothing is sent to a server.
 </details>
 
 <details>
 <summary><b>What if I clear my browser data?</b></summary>
 <br>
-Your bookmarks are lost. Export a backup regularly and import it to restore.
+Your bookmarks are lost. Export a backup regularly and import it to restore. Pin88 reminds you when your last backup is 30 days old.
+</details>
+
+<details>
+<summary><b>How do I import my browser bookmarks?</b></summary>
+<br>
+Export them to an HTML file first. Chrome and Edge: Bookmark manager, menu, Export bookmarks. Firefox: Bookmarks, Manage, Import and Backup, Export to HTML. Safari: File, Export, Bookmarks. Then tap Import in Pin88 and pick the file. Only web links are imported, and duplicates are skipped.
 </details>
 
 <details>
@@ -84,7 +106,7 @@ Open the folder's tab, tap Share, then Send. The other person taps Import in Pin
 <details>
 <summary><b>Does it work offline?</b></summary>
 <br>
-Yes, when you open <code>index.html</code> from your device. Without a connection you get system fonts and letter tiles instead of site favicons.
+Yes. After your first visit to the hosted or installed app, everything works without a connection. Site favicons and fonts are cached once seen, and letter tiles fill in for any icon not yet loaded.
 </details>
 
 <img src="images/divider.svg" alt="" width="100%">
